@@ -10,6 +10,7 @@ export const inject = ['tools', 'sessionController']
 export const TOOL_NAME = 'create_session'
 export const ALLOWED_TOOLS = Object.freeze(['read', 'glob', 'grep', TOOL_NAME])
 export const ORIGIN_NOTE = '[派单模式] 本会话由派单模式的主会话自动创建，请直接处理下面分配给你的任务：\n\n'
+export const TITLE_PREFIX = '[被派单]'
 
 function findWorkspace(registry, sessionId) {
   if (!registry || typeof registry.list !== 'function') return undefined
@@ -44,18 +45,22 @@ function codedError(message, code) {
 export function buildCreateSessionTool(ctx) {
   return {
     name: TOOL_NAME,
-    description: 'Create a new independent conversation with the default new-session settings (default mode, default permission, same workspace) and send one message to it as its first user message. The new conversation is told that dispatch mode created it. Call once for each independent task.',
+    description: 'Create a new independent conversation with the default new-session settings (default mode, default permission, same workspace), name it [被派单] + title, and send one message to it as its first user message. The new conversation is told that dispatch mode created it. Call once for each independent project.',
     host: 'independent',
     parameters: {
       type: 'object',
       additionalProperties: false,
       properties: {
+        title: {
+          type: 'string',
+          description: 'Short task title for the new conversation, such as 修改组织描述文件. Do not add the [被派单] prefix; the tool adds it automatically.',
+        },
         message: {
           type: 'string',
           description: 'Self-contained task message for the new conversation: goal, relevant project or paths, background, and acceptance criteria. The new conversation cannot see this conversation, so include everything it needs.',
         },
       },
-      required: ['message'],
+      required: ['title', 'message'],
     },
     output: {
       schema: {
@@ -80,7 +85,11 @@ export function buildCreateSessionTool(ctx) {
       }
     },
     async execute(args, exec) {
+      const rawTitle = args && typeof args === 'object' ? args.title : undefined
       const message = args && typeof args === 'object' ? args.message : undefined
+      if (typeof rawTitle !== 'string' || rawTitle.trim().length === 0) {
+        throw codedError('invalid arguments: title must be a non-empty string', 'INVALID_ARGS')
+      }
       if (typeof message !== 'string' || message.trim().length === 0) {
         throw codedError('invalid arguments: message must be a non-empty string', 'INVALID_ARGS')
       }
@@ -98,6 +107,9 @@ export function buildCreateSessionTool(ctx) {
         location = cwd === undefined ? {} : { cwd }
       }
       const created = await ctx.sessionController.create(location)
+      const trimmedTitle = rawTitle.trim()
+      const finalTitle = trimmedTitle.startsWith(TITLE_PREFIX) ? trimmedTitle : `${TITLE_PREFIX}${trimmedTitle}`
+      await ctx.sessionController.rename({ sessionId: created.sessionId, title: finalTitle })
       await ctx.sessionController.prompt({
         sessionId: created.sessionId,
         requestId: randomUUID(),

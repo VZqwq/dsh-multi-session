@@ -8,7 +8,8 @@ A DeepSeek Harness (DSH) bundle that adds the `multi-session` agent preset, show
 
 - Adds the `multi-session` agent preset (shown as "派单模式" in the mode selector).
 - Read-only tool set: the preset mounts only `read`, `glob`, and `grep` from the official file tools, plus `create_session`. No write, edit, patch, shell, web, or subagent tool is mounted, and a tool guard denies any other inherited tool name.
-- `create_session` takes exactly one parameter, `message`. It creates a new ordinary conversation with the default new-session settings: the configured default agent preset, the default permission preset, and the same workspace or working directory as the current conversation. The new conversation is not given a custom title.
+- `create_session` takes two required parameters, `title` and `message`. It creates a new ordinary conversation with the default new-session settings: the configured default agent preset, the default permission preset, and the same workspace or working directory as the current conversation.
+- The new conversation title is set to `[被派单]` plus `title`, for example `[被派单]修改组织描述文件`. This is an explicit user-sourced title, so automatic title generation does not replace it.
 - The message becomes the first user message of the new conversation, prefixed with a note that says it was created automatically by dispatch mode.
 - The dispatcher does not wait for the new conversations to finish; it returns their session ids so the user can open them from the sidebar.
 - Each project (repository or workspace) gets only one new conversation; all requests for that project are merged into that conversation's message, and only different projects get separate conversations.

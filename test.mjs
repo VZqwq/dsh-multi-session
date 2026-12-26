@@ -1,13 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, buildCreateSessionTool, ALLOWED_TOOLS, ORIGIN_NOTE, TOOL_NAME } from './index.js'
+import { apply, buildCreateSessionTool, ALLOWED_TOOLS, ORIGIN_NOTE, TITLE_PREFIX, TOOL_NAME } from './index.js'
 
 function makeHarness({ workspace, cwd, composedPreset } = {}) {
   const registered = []
   const guards = []
   const listeners = []
   const creates = []
+  const renames = []
   const prompts = []
+  const order = []
   const ctx = {
     on(event, fn) {
       listeners.push({ event, fn })
@@ -38,15 +40,22 @@ function makeHarness({ workspace, cwd, composedPreset } = {}) {
     sessionController: {
       async create(request) {
         creates.push(request)
+        order.push('create')
         return { sessionId: 'new-session-1' }
+      },
+      async rename(request) {
+        renames.push(request)
+        order.push('rename')
+        return { title: request.title, seq: 0 }
       },
       async prompt(request, signal) {
         prompts.push({ request, signal })
+        order.push('prompt')
         return { accepted: true }
       },
     },
   }
-  return { ctx, registered, guards, listeners, creates, prompts }
+  return { ctx, registered, guards, listeners, creates, renames, prompts, order }
 }
 
 test('apply registers create_session and the read-only guard', () => {
@@ -54,8 +63,8 @@ test('apply registers create_session and the read-only guard', () => {
   apply(ctx)
   assert.equal(registered.length, 1)
   assert.equal(registered[0].name, TOOL_NAME)
-  assert.deepEqual(Object.keys(registered[0].parameters.properties), ['message'])
-  assert.deepEqual(registered[0].parameters.required, ['message'])
+  assert.deepEqual(Object.keys(registered[0].parameters.properties), ['title', 'message'])
+  assert.deepEqual(registered[0].parameters.required, ['title', 'message'])
   assert.equal(guards.length, 1)
   assert.equal(listeners.length, 1)
   assert.equal(listeners[0].event, 'agent/created')
@@ -65,28 +74,32 @@ test('apply registers create_session and the read-only guard', () => {
   assert.match(guards[0]({ name: 'subagent' }), /not available in 派单模式/)
 })
 
-test('create_session rejects empty messages and missing agents', async () => {
+test('create_session rejects empty titles, empty messages and missing agents', async () => {
   const { ctx, registered } = makeHarness()
   apply(ctx)
   const tool = registered[0]
   const exec = { agent: { id: 'caller-1', session: { header: { cwd: 'D:/work' } } }, signal: new AbortController().signal }
-  await assert.rejects(() => tool.execute({ message: '   ' }, exec), /message must be a non-empty string/)
-  await assert.rejects(() => tool.execute({ message: 'do it' }, { signal: exec.signal }), /requires a calling agent/)
+  await assert.rejects(() => tool.execute({ title: '任务', message: '   ' }, exec), /message must be a non-empty string/)
+  await assert.rejects(() => tool.execute({ title: '  ', message: 'do it' }, exec), /title must be a non-empty string/)
+  await assert.rejects(() => tool.execute({ message: 'do it' }, exec), /title must be a non-empty string/)
+  await assert.rejects(() => tool.execute({ title: '任务', message: 'do it' }, { signal: exec.signal }), /requires a calling agent/)
 })
 
 test('create_session uses the caller workspace and default preset', async () => {
   const workspace = { id: 'ws-1', sessionIds: ['caller-1'] }
-  const { ctx, registered, creates, prompts } = makeHarness({ workspace, cwd: 'D:/ignored' })
+  const { ctx, registered, creates, renames, prompts, order } = makeHarness({ workspace, cwd: 'D:/ignored' })
   apply(ctx)
   const tool = registered[0]
   const signal = new AbortController().signal
-  const result = await tool.execute({ message: '修复 ACR 的登录 bug' }, {
+  const result = await tool.execute({ title: '修改组织描述文件', message: '修复 ACR 的登录 bug' }, {
     agent: { id: 'caller-1', session: { header: { cwd: 'D:/work' } } },
     signal,
   })
   assert.deepEqual(result, { session_id: 'new-session-1' })
   assert.deepEqual(creates, [{ workspaceId: 'ws-1' }])
   assert.equal('agentPreset' in creates[0], false)
+  assert.deepEqual(renames, [{ sessionId: 'new-session-1', title: `${TITLE_PREFIX}修改组织描述文件` }])
+  assert.deepEqual(order, ['create', 'rename', 'prompt'])
   assert.equal(prompts.length, 1)
   assert.equal(prompts[0].signal, signal)
   assert.equal(prompts[0].request.sessionId, 'new-session-1')
@@ -100,7 +113,7 @@ test('create_session falls back to the current directory without a workspace', a
   const { ctx, registered, creates } = makeHarness({ cwd: 'D:/project-a' })
   apply(ctx)
   const tool = registered[0]
-  await tool.execute({ message: '新增导出功能' }, {
+  await tool.execute({ title: '新增导出功能', message: '新增导出功能' }, {
     agent: { id: 'caller-2', session: { header: { cwd: 'D:/fallback' } } },
     signal: new AbortController().signal,
   })
@@ -111,7 +124,7 @@ test('create_session falls back to the session header directory', async () => {
   const { ctx, registered, creates } = makeHarness()
   apply(ctx)
   const tool = registered[0]
-  await tool.execute({ message: '查一下日志' }, {
+  await tool.execute({ title: '查日志', message: '查一下日志' }, {
     agent: { id: 'caller-3', session: { header: { cwd: 'D:/header-cwd' } } },
     signal: new AbortController().signal,
   })
@@ -136,11 +149,23 @@ test('agent/created restricts inherited tools only for multi-session agents', ()
   assert.equal(restrictCalls.length, 1)
 })
 
-test('buildCreateSessionTool exposes one required string parameter', () => {
+test('create_session does not double the title prefix', async () => {
+  const { ctx, registered, renames } = makeHarness()
+  apply(ctx)
+  const tool = registered[0]
+  await tool.execute({ title: '[被派单]修改组织描述文件', message: '改一下描述' }, {
+    agent: { id: 'caller-4', session: { header: { cwd: 'D:/work' } } },
+    signal: new AbortController().signal,
+  })
+  assert.deepEqual(renames, [{ sessionId: 'new-session-1', title: '[被派单]修改组织描述文件' }])
+})
+
+test('buildCreateSessionTool exposes title and message parameters', () => {
   const { ctx } = makeHarness()
   const tool = buildCreateSessionTool(ctx)
-  assert.deepEqual(tool.parameters.required, ['message'])
+  assert.deepEqual(tool.parameters.required, ['title', 'message'])
   assert.equal(tool.parameters.additionalProperties, false)
+  assert.equal(tool.parameters.properties.title.type, 'string')
   assert.equal(tool.parameters.properties.message.type, 'string')
   assert.deepEqual(tool.output.render({}, { session_id: 's1' }), [{ type: 'text', text: '{"session_id":"s1"}' }])
 })
