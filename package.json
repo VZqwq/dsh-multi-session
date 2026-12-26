@@ -1,0 +1,56 @@
+{
+  "name": "@vzqwq/dsh-multi-session",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DSH 多会话模式预设：主会话只读，可读任意文件，并通过 create_session 工具按新会话默认设置创建新会话分配任务",
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "VZqwq",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/VZqwq/dsh-multi-session.git"
+  },
+  "homepage": "https://github.com/VZqwq/dsh-multi-session#readme",
+  "bugs": {
+    "url": "https://github.com/VZqwq/dsh-multi-session/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "cordis",
+    "preset",
+    "multi-session"
+  ],
+  "icon": "./icon.svg",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "test.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "README_zhcn.md",
+    "README_zhtw.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "engines": {
+    "dsh": "^0.3.0-rc.4"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

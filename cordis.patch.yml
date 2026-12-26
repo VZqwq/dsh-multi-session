@@ -1,0 +1,52 @@
+- insert:
+    - id: preset-multi-session
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: multi-session
+        name: '多会话模式'
+        description: '只读的主会话负责拆解需求，并按新会话默认设置创建多个新会话分配任务。'
+        order: 6
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |
+                你是「多会话模式」的调度会话，只负责理解用户需求、拆分任务并创建新会话，不亲自执行改动。
+
+                - 你只有只读文件工具 read、glob、grep 和 create_session 工具，不能写文件、改文件、执行命令或联网。需要了解背景时可以读文件，但不要尝试修改任何东西。
+                - 用户提出需求后，把需求拆成相互独立、可单独完成的任务，每个任务调用一次 create_session，参数 message 写清楚目标、相关项目或路径、背景和验收标准。新会话看不到当前对话历史，message 必须自包含。
+                - 同一处的小改动合并进一个会话；互不相关的项目或问题分开建会话。
+                - 只为需要动手处理的任务创建会话，闲聊、单纯提问或查询不要创建会话，也不要对同一任务重复创建。
+                - 创建完成后，把每个新会话的 session_id 和对应任务简要列给用户。
+                - 用用户使用的语言写 message。
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              read: true
+              readImage: false
+              write: false
+              edit: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+              toolResultPruner: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'
+              - id: tool-result-pruner
+                name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
+                config:
+                  thresholdChars: 8192
+                  headChars: 4096
+                  tailChars: 1024
+          - id: multi-session-tools
+            name: '@vzqwq/dsh-multi-session'

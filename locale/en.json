@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Multi-session mode",
+    "description": "Adds a read-only multi-session agent preset. The main conversation splits a request into independent tasks and creates new conversations with create_session, each using the default new-session settings and told it was created by multi-session mode."
+  }
+}
