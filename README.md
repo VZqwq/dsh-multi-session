@@ -11,6 +11,7 @@ A DeepSeek Harness (DSH) bundle that adds the `multi-session` agent preset, show
 - `create_session` takes exactly one parameter, `message`. It creates a new ordinary conversation with the default new-session settings: the configured default agent preset, the default permission preset, and the same workspace or working directory as the current conversation. The new conversation is not given a custom title.
 - The message becomes the first user message of the new conversation, prefixed with a note that says it was created automatically by dispatch mode.
 - The dispatcher does not wait for the new conversations to finish; it returns their session ids so the user can open them from the sidebar.
+- Each project (repository or workspace) gets only one new conversation; all requests for that project are merged into that conversation's message, and only different projects get separate conversations.
 
 ## Requirements
 
