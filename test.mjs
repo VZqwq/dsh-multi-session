@@ -60,9 +60,9 @@ test('apply registers create_session and the read-only guard', () => {
   assert.equal(listeners.length, 1)
   assert.equal(listeners[0].event, 'agent/created')
   for (const name of ALLOWED_TOOLS) assert.equal(guards[0]({ name }), undefined)
-  assert.match(guards[0]({ name: 'write' }), /not available in multi-session mode/)
-  assert.match(guards[0]({ name: 'bash' }), /not available in multi-session mode/)
-  assert.match(guards[0]({ name: 'subagent' }), /not available in multi-session mode/)
+  assert.match(guards[0]({ name: 'write' }), /not available in 派单模式/)
+  assert.match(guards[0]({ name: 'bash' }), /not available in 派单模式/)
+  assert.match(guards[0]({ name: 'subagent' }), /not available in 派单模式/)
 })
 
 test('create_session rejects empty messages and missing agents', async () => {

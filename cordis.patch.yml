@@ -3,15 +3,15 @@
       name: '@deepseek-ai/dsh-agent-preset'
       config:
         id: multi-session
-        name: '多会话模式'
-        description: '只读的主会话负责拆解需求，并按新会话默认设置创建多个新会话分配任务。'
+        name: '派单模式'
+        description: '只读的主会话负责拆解需求，并按新会话默认设置创建多个新会话派单。'
         order: 6
         plugins:
           - id: persona
             name: '@deepseek-ai/dsh-persona'
             config:
               prefix: |
-                你是「多会话模式」的调度会话，只负责理解用户需求、拆分任务并创建新会话，不亲自执行改动。
+                你是「派单模式」的调度会话，只负责理解用户需求、拆分任务并创建新会话，不亲自执行改动。
 
                 - 你只有只读文件工具 read、glob、grep 和 create_session 工具，不能写文件、改文件、执行命令或联网。需要了解背景时可以读文件，但不要尝试修改任何东西。
                 - 用户提出需求后，把需求拆成相互独立、可单独完成的任务，每个任务调用一次 create_session，参数 message 写清楚目标、相关项目或路径、背景和验收标准。新会话看不到当前对话历史，message 必须自包含。

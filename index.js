@@ -9,7 +9,7 @@ export const inject = ['tools', 'sessionController']
 
 export const TOOL_NAME = 'create_session'
 export const ALLOWED_TOOLS = Object.freeze(['read', 'glob', 'grep', TOOL_NAME])
-export const ORIGIN_NOTE = '[多会话模式] 本会话由多会话模式的主会话自动创建，请直接处理下面分配给你的任务：\n\n'
+export const ORIGIN_NOTE = '[派单模式] 本会话由派单模式的主会话自动创建，请直接处理下面分配给你的任务：\n\n'
 
 function findWorkspace(registry, sessionId) {
   if (!registry || typeof registry.list !== 'function') return undefined
@@ -44,7 +44,7 @@ function codedError(message, code) {
 export function buildCreateSessionTool(ctx) {
   return {
     name: TOOL_NAME,
-    description: 'Create a new independent conversation with the default new-session settings (default mode, default permission, same workspace) and send one message to it as its first user message. The new conversation is told that multi-session mode created it. Call once for each independent task.',
+    description: 'Create a new independent conversation with the default new-session settings (default mode, default permission, same workspace) and send one message to it as its first user message. The new conversation is told that dispatch mode created it. Call once for each independent task.',
     host: 'independent',
     parameters: {
       type: 'object',
@@ -124,7 +124,7 @@ function isMultiSessionAgent(ctx, agent) {
 
 export function apply(ctx) {
   ctx.tools.register(buildCreateSessionTool(ctx))
-  // 对多会话模式的会话屏蔽从 Host 继承来的工具，只保留预设自己挂载的四个工具
+  // 对派单模式的会话屏蔽从 Host 继承来的工具，只保留预设自己挂载的四个工具
   ctx.on('agent/created', ({ agent }) => {
     if (!isMultiSessionAgent(ctx, agent)) return
     try {
@@ -137,6 +137,6 @@ export function apply(ctx) {
   })
   ctx.tools.guard((exec) => {
     if (ALLOWED_TOOLS.includes(exec.name)) return undefined
-    return `tool "${exec.name}" is not available in multi-session mode; only read, glob, grep, and create_session are allowed`
+    return `tool "${exec.name}" is not available in 派单模式; only read, glob, grep, and create_session are allowed`
   })
 }

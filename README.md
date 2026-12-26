@@ -1,15 +1,15 @@
 *English* | [简体中文](README_zhcn.md) | [繁體中文](README_zhtw.md)
 
-# Multi-session mode
+# Dispatch mode
 
-A DeepSeek Harness (DSH) bundle that adds the `multi-session` agent preset. A conversation opened in this mode is a read-only dispatcher: it reads files to understand the request, splits the request into independent tasks, and creates one new conversation per task with the `create_session` tool.
+A DeepSeek Harness (DSH) bundle that adds the `multi-session` agent preset, shown as "派单模式" (dispatch mode). A conversation opened in this mode is a read-only dispatcher: it reads files to understand the request, splits the request into independent tasks, and creates one new conversation per task with the `create_session` tool.
 
 ## Features
 
-- Adds the `multi-session` agent preset (shown as "多会话模式" in the mode selector).
+- Adds the `multi-session` agent preset (shown as "派单模式" in the mode selector).
 - Read-only tool set: the preset mounts only `read`, `glob`, and `grep` from the official file tools, plus `create_session`. No write, edit, patch, shell, web, or subagent tool is mounted, and a tool guard denies any other inherited tool name.
 - `create_session` takes exactly one parameter, `message`. It creates a new ordinary conversation with the default new-session settings: the configured default agent preset, the default permission preset, and the same workspace or working directory as the current conversation. The new conversation is not given a custom title.
-- The message becomes the first user message of the new conversation, prefixed with a note that says it was created automatically by multi-session mode.
+- The message becomes the first user message of the new conversation, prefixed with a note that says it was created automatically by dispatch mode.
 - The dispatcher does not wait for the new conversations to finish; it returns their session ids so the user can open them from the sidebar.
 
 ## Requirements
@@ -20,7 +20,7 @@ A DeepSeek Harness (DSH) bundle that adds the `multi-session` agent preset. A co
 ## Usage
 
 1. Install and enable this bundle in **Plugins**.
-2. Create a new conversation and select the multi-session mode in the mode selector.
+2. Create a new conversation and select 派单模式 in the mode selector.
 3. Describe the work, for example several bugs in one project and feature requests in another.
 4. The dispatcher reads context as needed, splits the work into independent tasks, and calls `create_session` once per task. Each new conversation starts under the default mode and permission with the task message as its first input.
 

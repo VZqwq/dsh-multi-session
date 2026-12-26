@@ -2,7 +2,7 @@
   "name": "@vzqwq/dsh-multi-session",
   "version": "1.0.0",
   "type": "module",
-  "description": "DSH 多会话模式预设：主会话只读，可读任意文件，并通过 create_session 工具按新会话默认设置创建新会话分配任务",
+  "description": "DSH 派单模式预设：主会话只读，可读任意文件，并通过 create_session 工具按新会话默认设置创建新会话派单",
   "license": "SEE LICENSE IN LICENSE",
   "author": "VZqwq",
   "repository": {
